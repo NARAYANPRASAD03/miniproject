@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -208,6 +208,57 @@
       Read-only Google OAuth 2.0 • Only website names &amp; dates are saved
     </p>
   </main>
+
+  <!-- Google OAuth 2.0 Sign-In Modal -->
+  <div id="google-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="google-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="google-badge">
+          <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+          </svg>
+          <span>Sign in with Google</span>
+        </div>
+        <button type="button" class="modal-close" id="google-modal-close" aria-label="Close">&times;</button>
+      </div>
+
+      <h2 id="google-modal-title">Choose a Google account</h2>
+      <p class="modal-desc">
+        to continue to <strong>Digital Footprint Scanner</strong> with read-only access (<code>gmail.readonly</code>).
+      </p>
+
+      <div class="google-account-list">
+        <button type="button" class="account-option" data-email="narayan.personal@gmail.com">
+          <span class="avatar">N</span>
+          <span>
+            <strong>Narayan Prasad</strong>
+            <small>narayan.personal@gmail.com</small>
+          </span>
+        </button>
+        <button type="button" class="account-option" data-email="narayan.college@gmail.com">
+          <span class="avatar alt">N</span>
+          <span>
+            <strong>Narayan College</strong>
+            <small>narayan.college@gmail.com</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="google-custom-email">Or enter another Gmail address</label>
+        <input type="email" id="google-custom-email" placeholder="e.g. yourname@gmail.com" autocomplete="email" />
+        <span class="field-error" id="google-email-error"></span>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-google" id="google-cancel-btn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="google-allow-btn">Allow &amp; Continue</button>
+      </div>
+    </div>
+  </div>
 
   <script src="login.js"></script>
 </body>
