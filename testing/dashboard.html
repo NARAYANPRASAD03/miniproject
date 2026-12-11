@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -7,144 +7,143 @@
   <link rel="stylesheet" href="dashboard.css" />
 </head>
 <body>
+  <!-- Soft Bright Aurora Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
   <!-- Top Navigation -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
+      <a href="index.html" class="brand" title="Back to home">
         <div class="logo-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <circle cx="12" cy="11" r="3" />
-            <path d="M12 14v3" />
+            <path d="M8.5 11.5a3.5 3.5 0 0 1 7 0" />
+            <path d="M10.2 14.5a2 2 0 0 1 3.6 0" />
+            <circle cx="12" cy="11.5" r="1" fill="currentColor" />
           </svg>
         </div>
         <div>
           <h1>Digital Footprint Scanner</h1>
-          <p class="brand-sub">Unified Privacy &amp; Account Risk Dashboard</p>
+          <p class="brand-sub">Privacy &amp; Account Risk Dashboard</p>
         </div>
-      </div>
+      </a>
 
       <div class="topbar-actions">
         <span class="privacy-pill" title="Email bodies are never stored">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-          </svg>
+          <span class="dot-live" aria-hidden="true"></span>
           Read-Only OAuth • Metadata Only
         </span>
-        <span class="user-email" id="current-user-email">user@example.com</span>
+        <span class="user-chip" id="current-user-email">user@example.com</span>
         <a href="login.html?logout=1" class="btn btn-outline btn-sm" id="logout-btn">Sign Out</a>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Alert Banner (e.g. OAuth Permission Denied / Scan Completed) -->
+    <!-- Alert Banner -->
     <div id="dashboard-banner" class="banner hidden" role="alert" aria-live="polite">
       <span id="dashboard-banner-text"></span>
       <button type="button" class="banner-close" id="banner-close-btn" aria-label="Dismiss message">&times;</button>
     </div>
 
-    <!-- Summary Cards -->
-    <section class="summary-grid" aria-label="Digital footprint summary">
-      <article class="card score-card">
-        <div class="card-top">
-          <span class="card-label">Digital Footprint Score</span>
+    <!-- Organized Top Overview Grid: Risk Score Gauge + Gmail & Stats -->
+    <section class="overview-grid" aria-label="Digital footprint overview">
+      <!-- Left: Circular Animated Risk Score Card -->
+      <article class="glass-card score-card">
+        <div class="card-head">
+          <div>
+            <span class="eyebrow">Privacy Health</span>
+            <h2>Footprint Score</h2>
+          </div>
           <span class="risk-badge" id="score-risk-badge">Moderate Risk</span>
         </div>
-        <div class="score-value-row">
-          <span class="score-number" id="footprint-score">0</span>
-          <span class="score-max">/ 100</span>
+
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 160 160" aria-hidden="true">
+            <circle class="gauge-track" cx="80" cy="80" r="66" />
+            <circle class="gauge-fill" id="gauge-fill" cx="80" cy="80" r="66" />
+          </svg>
+          <div class="gauge-center">
+            <span class="score-number" id="footprint-score">0</span>
+            <span class="score-max">of 100</span>
+          </div>
         </div>
-        <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" id="score-progress"></div>
+
+        <p class="score-caption" id="score-caption">
+          Review high-risk or dormant accounts below to lower your exposure.
+        </p>
+      </article>
+
+      <!-- Right: Key Metrics + Connected Gmail Inboxes -->
+      <article class="glass-card hub-card">
+        <div class="stats-strip">
+          <div class="stat-tile">
+            <span class="stat-label">Unique Accounts</span>
+            <strong class="stat-value" id="total-accounts">0</strong>
+            <span class="stat-sub" id="dedup-hint">0 duplicates merged</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Linked Gmails</span>
+            <strong class="stat-value" id="connected-gmail-count">0</strong>
+            <span class="stat-sub">gmail.readonly</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">High-Risk</span>
+            <strong class="stat-value text-danger" id="high-risk-count">0</strong>
+            <span class="stat-sub">Needs review</span>
+          </div>
         </div>
-        <p class="card-hint" id="score-hint">Higher scores indicate a larger, older, or more sensitive online footprint.</p>
-      </article>
 
-      <article class="card">
-        <span class="card-label">Unique Online Accounts</span>
-        <div class="metric-value" id="total-accounts">0</div>
-        <p class="card-hint" id="dedup-hint">0 duplicate entries merged across inboxes</p>
-      </article>
+        <div class="gmail-section">
+          <div class="gmail-header">
+            <div>
+              <h3>Connected Gmail Accounts</h3>
+              <p>Add multiple inboxes to merge and deduplicate discovered accounts.</p>
+            </div>
+            <div class="gmail-toolbar">
+              <button type="button" class="btn btn-outline btn-sm" id="rescan-all-btn">Rescan</button>
+              <button type="button" class="btn btn-primary btn-sm" id="add-gmail-btn">+ Add Gmail</button>
+            </div>
+          </div>
 
-      <article class="card">
-        <span class="card-label">Connected Gmail Accounts</span>
-        <div class="metric-value" id="connected-gmail-count">0</div>
-        <p class="card-hint">Authorized via Google OAuth 2.0 (<code>gmail.readonly</code>)</p>
-      </article>
+          <!-- Animated Scan Pipeline Strip -->
+          <div id="scan-progress-box" class="scan-progress-box hidden" aria-live="polite">
+            <div class="scan-spinner" aria-hidden="true"></div>
+            <div class="scan-steps-text">
+              <strong id="scan-stage-title">Scanning verification emails...</strong>
+              <span id="scan-stage-detail">Extracting website names without storing email content.</span>
+            </div>
+          </div>
 
-      <article class="card">
-        <span class="card-label">High-Risk Accounts</span>
-        <div class="metric-value text-danger" id="high-risk-count">0</div>
-        <p class="card-hint">Banking, shopping, or dormant accounts &gt; 3 years old</p>
+          <div class="gmail-list" id="gmail-list"></div>
+        </div>
       </article>
     </section>
 
-    <!-- Connected Gmail Accounts & Scanning Pipeline -->
-    <section class="panel" aria-labelledby="gmail-section-title">
+    <!-- Unified Accounts Explorer (Category Pills + Filters + Table) -->
+    <section class="glass-card accounts-panel" aria-labelledby="accounts-table-title">
       <div class="panel-header">
         <div>
-          <h2 id="gmail-section-title">Connected Gmail Accounts</h2>
-          <p>Add multiple Gmail addresses to scan verification emails and merge discovered accounts.</p>
+          <span class="eyebrow">Discovered Services</span>
+          <h2 id="accounts-table-title">Online Accounts</h2>
         </div>
-        <div class="panel-actions">
-          <button type="button" class="btn btn-outline" id="rescan-all-btn">Rescan All</button>
-          <button type="button" class="btn btn-primary" id="add-gmail-btn">+ Add Gmail Account</button>
-        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="export-csv-btn">Export CSV</button>
       </div>
 
-      <!-- Scan Progress Strip (visible during scan) -->
-      <div id="scan-progress-box" class="scan-progress-box hidden" aria-live="polite">
-        <div class="scan-spinner" aria-hidden="true"></div>
-        <div class="scan-steps-text">
-          <strong id="scan-stage-title">Scanning verification emails...</strong>
-          <span id="scan-stage-detail">Extracting sender domains and deduplicating entries (email content is not saved).</span>
-        </div>
-      </div>
+      <!-- Simple Category Filter Pills -->
+      <div class="category-pills" id="category-pills" role="group" aria-label="Filter by category"></div>
 
-      <div class="gmail-list" id="gmail-list"></div>
-    </section>
-
-    <!-- Category Distribution -->
-    <section class="panel" aria-labelledby="category-section-title">
-      <div class="panel-header">
-        <div>
-          <h2 id="category-section-title">Accounts by Category</h2>
-          <p>Click any category card to filter the accounts table below.</p>
-        </div>
-        <button type="button" class="text-link hidden" id="clear-category-filter">Show all categories</button>
-      </div>
-      <div class="category-grid" id="category-grid"></div>
-    </section>
-
-    <!-- Discovered Accounts Table -->
-    <section class="panel" aria-labelledby="accounts-table-title">
-      <div class="panel-header">
-        <div>
-          <h2 id="accounts-table-title">Discovered Online Accounts</h2>
-          <p>Only website name, discovery date, category, and linked Gmail source are stored.</p>
-        </div>
-        <button type="button" class="btn btn-outline" id="export-csv-btn">Export CSV</button>
-      </div>
-
+      <!-- Search & Secondary Filters -->
       <div class="table-controls">
-        <div class="search-box">
-          <input
-            type="search"
-            id="search-input"
-            placeholder="Search website or domain (e.g. amazon, github)..."
-            aria-label="Search websites"
-          />
-        </div>
-        <select id="category-filter" aria-label="Filter by category">
-          <option value="ALL">All Categories</option>
-          <option value="Banking">Banking</option>
-          <option value="Social Media">Social Media</option>
-          <option value="Shopping">Shopping</option>
-          <option value="Learning">Learning</option>
-          <option value="Developer">Developer</option>
-        </select>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Search website or domain (e.g. amazon, github)..."
+          aria-label="Search websites"
+        />
         <select id="risk-filter" aria-label="Filter by privacy risk">
           <option value="ALL">All Risk Levels</option>
           <option value="High">High Risk</option>
@@ -165,7 +164,7 @@
               <th scope="col">Found In Gmail(s)</th>
               <th scope="col">First Verified</th>
               <th scope="col">Privacy Risk</th>
-              <th scope="col">Status / Action</th>
+              <th scope="col">Review</th>
             </tr>
           </thead>
           <tbody id="accounts-tbody"></tbody>
@@ -177,7 +176,7 @@
     </section>
   </main>
 
-  <!-- Simulated Google OAuth 2.0 Authorization Modal -->
+  <!-- Google OAuth 2.0 Authorization Modal -->
   <div id="oauth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="oauth-modal-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -188,30 +187,30 @@
             <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
             <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
           </svg>
-          <span>Google OAuth 2.0 Authorization</span>
+          <span>Google OAuth 2.0</span>
         </div>
         <button type="button" class="modal-close" id="oauth-close-btn" aria-label="Close modal">&times;</button>
       </div>
 
       <h3 id="oauth-modal-title">Connect another Gmail account</h3>
       <p class="modal-desc">
-        Digital Footprint Scanner is requesting <strong>read-only</strong> permission (<code>gmail.readonly</code>) to search verification emails (e.g., "welcome", "verify your email").
+        Grant <strong>read-only</strong> permission (<code>gmail.readonly</code>) to scan verification emails for website names and dates.
       </p>
 
       <div class="modal-field">
-        <label for="new-gmail-input">Gmail Address to Authorize</label>
-        <input type="email" id="new-gmail-input" placeholder="e.g. yourname.alt@gmail.com" />
+        <label for="new-gmail-input">Gmail Address</label>
+        <input type="email" id="new-gmail-input" placeholder="e.g. narayan.work@gmail.com" />
         <span class="field-error" id="new-gmail-error"></span>
       </div>
 
       <ul class="permission-box">
-        <li>Reads verification email sender domains &amp; dates only</li>
-        <li>Never modifies, deletes, or stores your email body content</li>
+        <li>Reads verification sender domains &amp; dates only</li>
+        <li>Never modifies, deletes, or saves email body content</li>
       </ul>
 
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="oauth-deny-btn">Deny Permission</button>
-        <button type="button" class="btn btn-primary" id="oauth-allow-btn">Allow &amp; Scan Inbox</button>
+        <button type="button" class="btn btn-primary" id="oauth-allow-btn">Allow &amp; Scan</button>
       </div>
     </div>
   </div>
