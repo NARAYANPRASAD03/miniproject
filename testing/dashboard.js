@@ -1,23 +1,22 @@
-(() => {
+ (() => {
   const userEmailEl = document.getElementById("current-user-email");
   const bannerEl = document.getElementById("dashboard-banner");
   const bannerTextEl = document.getElementById("dashboard-banner-text");
   const bannerCloseBtn = document.getElementById("banner-close-btn");
 
   const scoreEl = document.getElementById("footprint-score");
-  const scoreProgressEl = document.getElementById("score-progress");
+  const gaugeFillEl = document.getElementById("gauge-fill");
   const scoreRiskBadgeEl = document.getElementById("score-risk-badge");
+  const scoreCaptionEl = document.getElementById("score-caption");
   const totalAccountsEl = document.getElementById("total-accounts");
   const dedupHintEl = document.getElementById("dedup-hint");
   const connectedGmailCountEl = document.getElementById("connected-gmail-count");
   const highRiskCountEl = document.getElementById("high-risk-count");
 
   const gmailListEl = document.getElementById("gmail-list");
-  const categoryGridEl = document.getElementById("category-grid");
-  const clearCategoryFilterBtn = document.getElementById("clear-category-filter");
+  const categoryPillsEl = document.getElementById("category-pills");
 
   const searchInput = document.getElementById("search-input");
-  const categoryFilter = document.getElementById("category-filter");
   const riskFilter = document.getElementById("risk-filter");
   const gmailFilter = document.getElementById("gmail-filter");
   const accountsTbody = document.getElementById("accounts-tbody");
@@ -39,6 +38,10 @@
   const newGmailError = document.getElementById("new-gmail-error");
 
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 66; // r = 66 in dashboard.html
+
+  let activeCategory = "ALL";
+  let lastAnimatedScore = 0;
 
   // Display signed-in user email if passed from login.html
   const savedUserEmail = sessionStorage.getItem("dfs_user_email");
@@ -49,8 +52,8 @@
   // Initial state (replace with fetch("/api/dashboard") when wired to Spring Boot + MySQL)
   const state = {
     gmails: [
-      { email: "narayan.personal@gmail.com", lastScanned: "2026-12-10", rawMatches: 9 },
-      { email: "narayan.college@gmail.com", lastScanned: "2026-12-10", rawMatches: 5 }
+      { email: "narayan.personal@gmail.com", lastScanned: "2026-12-10" },
+      { email: "narayan.college@gmail.com", lastScanned: "2026-12-10" }
     ],
     duplicatesMerged: 2,
     accounts: [
@@ -62,7 +65,7 @@
         gmails: ["narayan.personal@gmail.com"],
         verifiedDate: "2021-04-18",
         risk: "High",
-        reason: "Financial account • Old verification (> 5 yrs)",
+        reason: "Financial account • Verified > 5 yrs ago",
         reviewed: false
       },
       {
@@ -73,7 +76,7 @@
         gmails: ["narayan.personal@gmail.com", "narayan.college@gmail.com"],
         verifiedDate: "2020-11-02",
         risk: "High",
-        reason: "Saved payment risk • Found in 2 Gmail accounts",
+        reason: "Saved payment risk • Found in 2 inboxes",
         reviewed: false
       },
       {
@@ -223,7 +226,6 @@
 
   bannerCloseBtn.addEventListener("click", hideBanner);
 
-  // Check URL parameters for OAuth callback results from Spring Boot
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get("oauth") === "denied") {
     showBanner(
@@ -249,29 +251,54 @@
     return Math.min(100, points);
   }
 
+  function animateValue(el, from, to, duration = 550) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || from === to) {
+      el.textContent = String(to);
+      return;
+    }
+    const start = performance.now();
+    function frame(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(from + (to - from) * eased));
+      if (t < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
   function renderSummary() {
     const score = calculateFootprintScore();
     const highRiskCount = state.accounts.filter((a) => a.risk === "High" && !a.reviewed).length;
 
-    scoreEl.textContent = String(score);
-    scoreProgressEl.style.width = `${score}%`;
+    // Animate circular SVG gauge
+    const offset = GAUGE_CIRCUMFERENCE * (1 - score / 100);
+    gaugeFillEl.style.strokeDasharray = `${GAUGE_CIRCUMFERENCE}`;
+    requestAnimationFrame(() => {
+      gaugeFillEl.style.strokeDashoffset = `${offset}`;
+    });
+
+    animateValue(scoreEl, lastAnimatedScore, score, 600);
+    lastAnimatedScore = score;
 
     if (score >= 70) {
-      scoreProgressEl.style.backgroundColor = "#dc2626";
+      gaugeFillEl.style.stroke = "#dc2626";
       scoreRiskBadgeEl.textContent = "High Risk";
       scoreRiskBadgeEl.className = "risk-badge risk-High";
+      scoreCaptionEl.textContent = "High exposure detected. Review dormant banking & shopping accounts.";
     } else if (score >= 40) {
-      scoreProgressEl.style.backgroundColor = "#d97706";
+      gaugeFillEl.style.stroke = "#d97706";
       scoreRiskBadgeEl.textContent = "Moderate Risk";
       scoreRiskBadgeEl.className = "risk-badge risk-Medium";
+      scoreCaptionEl.textContent = "Review unverified or older accounts below to shrink your footprint.";
     } else {
-      scoreProgressEl.style.backgroundColor = "#16a34a";
+      gaugeFillEl.style.stroke = "#16a34a";
       scoreRiskBadgeEl.textContent = "Low Risk";
       scoreRiskBadgeEl.className = "risk-badge risk-Low";
+      scoreCaptionEl.textContent = "Great privacy posture! Your discovered accounts are well managed.";
     }
 
     totalAccountsEl.textContent = String(state.accounts.length);
-    dedupHintEl.textContent = `${state.duplicatesMerged} duplicate entries merged across inboxes`;
+    dedupHintEl.textContent = `${state.duplicatesMerged} duplicates merged`;
     connectedGmailCountEl.textContent = String(state.gmails.length);
     highRiskCountEl.textContent = String(highRiskCount);
   }
@@ -283,7 +310,7 @@
 
     if (state.gmails.length === 0) {
       gmailListEl.innerHTML =
-        '<p class="empty-state">No Gmail accounts connected yet. Click "+ Add Gmail Account" to start scanning.</p>';
+        '<p class="empty-state">No Gmail accounts connected yet. Click "+ Add Gmail" to start scanning.</p>';
       return;
     }
 
@@ -295,11 +322,11 @@
       card.innerHTML = `
         <div class="gmail-info">
           <span class="gmail-address">${escapeHtml(gmail.email)}</span>
-          <span class="gmail-meta">${linkedCount} unique accounts • Last scanned ${escapeHtml(gmail.lastScanned)}</span>
+          <span class="gmail-meta">${linkedCount} accounts • Scanned ${escapeHtml(gmail.lastScanned)}</span>
         </div>
         <div class="gmail-actions">
-          <button type="button" class="btn btn-outline btn-sm" data-rescan="${escapeHtml(gmail.email)}">Rescan</button>
-          <button type="button" class="btn-remove" data-remove="${escapeHtml(gmail.email)}">Disconnect</button>
+          <button type="button" class="mini-btn" data-rescan="${escapeHtml(gmail.email)}">Rescan</button>
+          <button type="button" class="mini-btn danger" data-remove="${escapeHtml(gmail.email)}">Remove</button>
         </div>
       `;
       gmailListEl.appendChild(card);
@@ -315,33 +342,34 @@
     }
   }
 
-  function renderCategories() {
-    const categories = ["Banking", "Social Media", "Shopping", "Learning", "Developer"];
-    const activeCat = categoryFilter.value;
-    categoryGridEl.innerHTML = "";
+  function renderCategoryPills() {
+    const categories = ["ALL", "Banking", "Social Media", "Shopping", "Learning", "Developer"];
+    categoryPillsEl.innerHTML = "";
 
     categories.forEach((cat) => {
-      const count = state.accounts.filter((a) => a.category === cat).length;
+      const count =
+        cat === "ALL"
+          ? state.accounts.length
+          : state.accounts.filter((a) => a.category === cat).length;
+
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `category-card${activeCat === cat ? " active" : ""}`;
+      btn.className = `cat-pill${activeCategory === cat ? " active" : ""}`;
       btn.innerHTML = `
-        <span class="category-name">${escapeHtml(cat)}</span>
-        <span class="category-count">${count}</span>
+        <span>${cat === "ALL" ? "All Categories" : escapeHtml(cat)}</span>
+        <span class="pill-count">${count}</span>
       `;
       btn.addEventListener("click", () => {
-        categoryFilter.value = activeCat === cat ? "ALL" : cat;
-        renderAll();
+        activeCategory = cat;
+        renderCategoryPills();
+        renderAccountsTable();
       });
-      categoryGridEl.appendChild(btn);
+      categoryPillsEl.appendChild(btn);
     });
-
-    clearCategoryFilterBtn.classList.toggle("hidden", activeCat === "ALL");
   }
 
   function getFilteredAccounts() {
     const query = searchInput.value.trim().toLowerCase();
-    const cat = categoryFilter.value;
     const risk = riskFilter.value;
     const gmail = gmailFilter.value;
 
@@ -350,7 +378,7 @@
         !query ||
         acc.name.toLowerCase().includes(query) ||
         acc.domain.toLowerCase().includes(query);
-      const matchesCat = cat === "ALL" || acc.category === cat;
+      const matchesCat = activeCategory === "ALL" || acc.category === activeCategory;
       const matchesRisk = risk === "ALL" || acc.risk === risk;
       const matchesGmail = gmail === "ALL" || acc.gmails.includes(gmail);
       return matchesQuery && matchesCat && matchesRisk && matchesGmail;
@@ -362,8 +390,10 @@
     accountsTbody.innerHTML = "";
     emptyTableState.classList.toggle("hidden", rows.length > 0);
 
-    rows.forEach((acc) => {
+    rows.forEach((acc, index) => {
       const tr = document.createElement("tr");
+      tr.style.animationDelay = `${Math.min(index * 35, 280)}ms`;
+
       const gmailChips = acc.gmails
         .map((g) => `<span class="gmail-chip">${escapeHtml(g)}</span>`)
         .join("");
@@ -393,11 +423,11 @@
   function renderAll() {
     renderSummary();
     renderGmailList();
-    renderCategories();
+    renderCategoryPills();
     renderAccountsTable();
   }
 
-  // Event delegation for Gmail Rescan / Disconnect
+  // Gmail Rescan / Remove
   gmailListEl.addEventListener("click", async (event) => {
     const rescanEmail = event.target.getAttribute("data-rescan");
     const removeEmail = event.target.getAttribute("data-remove");
@@ -413,34 +443,28 @@
         }))
         .filter((acc) => acc.gmails.length > 0);
 
-      showBanner(`Disconnected ${removeEmail} and updated discovered accounts.`, "info");
+      showBanner(`Removed ${removeEmail} and updated discovered accounts.`, "info");
       renderAll();
     }
   });
 
-  // Event delegation for Mark Reviewed toggle
+  // Mark Reviewed toggle
   accountsTbody.addEventListener("click", (event) => {
     const idAttr = event.target.getAttribute("data-toggle-review");
     if (!idAttr) return;
-    const id = Number(idAttr);
-    const account = state.accounts.find((a) => a.id === id);
+    const account = state.accounts.find((a) => a.id === Number(idAttr));
     if (!account) return;
     account.reviewed = !account.reviewed;
-    renderAll();
+    renderSummary();
+    renderAccountsTable();
   });
 
-  // Filters
-  [searchInput, categoryFilter, riskFilter, gmailFilter].forEach((el) => {
-    el.addEventListener("input", renderAll);
-    el.addEventListener("change", renderAll);
+  [searchInput, riskFilter, gmailFilter].forEach((el) => {
+    el.addEventListener("input", renderAccountsTable);
+    el.addEventListener("change", renderAccountsTable);
   });
 
-  clearCategoryFilterBtn.addEventListener("click", () => {
-    categoryFilter.value = "ALL";
-    renderAll();
-  });
-
-  // Simulated 4-step pipeline from Slide 7 (replace with Spring Boot REST calls)
+  // 4-step scan animation (replace with Spring Boot API calls)
   async function runScanSequence(targetEmail, isNewAccount) {
     hideBanner();
     addGmailBtn.disabled = true;
@@ -449,21 +473,21 @@
 
     const stages = [
       ["1/4 Connecting via Google OAuth 2.0...", `Authorizing read-only access for ${targetEmail}`],
-      ["2/4 Scanning verification emails...", "Searching sender addresses without storing email body content"],
-      ["3/4 Deduplicating & categorizing...", "Merging websites across connected Gmail accounts"],
-      ["4/4 Updating Digital Footprint Score...", "Evaluating account age and privacy risk"]
+      ["2/4 Scanning verification emails...", "Extracting sender domains without storing email bodies"],
+      ["3/4 Deduplicating & categorizing...", "Merging websites across connected Gmail inboxes"],
+      ["4/4 Updating Footprint Score...", "Recalculating privacy risk exposure"]
     ];
 
     for (const [title, detail] of stages) {
       scanStageTitle.textContent = title;
       scanStageDetail.textContent = detail;
-      await new Promise((r) => setTimeout(r, 450));
+      await new Promise((r) => setTimeout(r, 420));
     }
 
     const today = new Date().toISOString().slice(0, 10);
 
     if (isNewAccount) {
-      state.gmails.push({ email: targetEmail, lastScanned: today, rawMatches: extraScanPool.length });
+      state.gmails.push({ email: targetEmail, lastScanned: today });
 
       let added = 0;
       let merged = 0;
@@ -493,13 +517,13 @@
 
       state.duplicatesMerged += merged;
       showBanner(
-        `Scanned ${targetEmail}: ${added} new accounts added and ${merged} duplicate entries merged.`,
+        `Scanned ${targetEmail}: ${added} new accounts found and ${merged} duplicates merged.`,
         "success"
       );
     } else {
       const target = state.gmails.find((g) => g.email === targetEmail);
       if (target) target.lastScanned = today;
-      showBanner(`Rescan completed for ${targetEmail}. All results are up to date.`, "success");
+      showBanner(`Rescan completed for ${targetEmail}.`, "success");
     }
 
     scanProgressBox.classList.add("hidden");
@@ -556,7 +580,7 @@
     await runScanSequence(email, true);
   });
 
-  // Export filtered accounts to CSV
+  // Export CSV
   exportCsvBtn.addEventListener("click", () => {
     const rows = getFilteredAccounts();
     const headers = ["Website", "Domain", "Category", "Gmail Accounts", "First Verified", "Risk", "Reviewed"];
