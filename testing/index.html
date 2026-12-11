@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Footprint Scanner</title>
+  <noscript>
+    <meta http-equiv="refresh" content="3;url=login.html" />
+  </noscript>
+  <style>
+    :root {
+      --bg-canvas: #fafcff;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --blue: #2563eb;
+      --indigo: #46c0e5d0;
+      --sky: #0ea5e9;
+      --emerald: #10b981;
+      --surface: rgba(255, 255, 255, 0.84);
+      --border: rgba(226, 232, 240, 0.808);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Soft Bright Aurora Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.62;
+      will-change: transform;
+    }
+
+    .blob-1 {
+      width: 560px;
+      height: 560px;
+      background: radial-gradient(circle, #bfdbfe 0%, transparent 70%);
+      top: -180px;
+      left: -130px;
+      animation: driftOne 16s ease-in-out infinite alternate;
+    }
+
+    .blob-2 {
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, #ddd6fe 0%, transparent 70%);
+      bottom: -160px;
+      right: -120px;
+      animation: driftTwo 18s ease-in-out infinite alternate;
+    }
+
+    .blob-3 {
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, #bae6fd 0%, transparent 70%);
+      top: 45%;
+      left: 55%;
+      animation: driftThree 20s ease-in-out infinite alternate;
+    }
+
+    /* Interactive Antigravity Particle Canvas */
+    #antigravity-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Main Centered Stage */
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 20px;
+      animation: stageEnter 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    /* Levitating Emblem Showcase */
+    .emblem-zone {
+      position: relative;
+      width: 240px;
+      height: 185px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 4px;
+    }
+
+    .halo-ring {
+      position: absolute;
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(37, 99, 235, 0.22);
+      animation: rotateSlow 22s linear infinite;
+    }
+
+    .halo-ring-inner {
+      position: absolute;
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      border-top-color: rgba(37, 99, 235, 0.45);
+      border-right-color: rgba(79, 70, 229, 0.3);
+      animation: rotateReverse 8s linear infinite;
+    }
+
+    .logo-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      z-index: 2;
+    }
+
+    .logo-float {
+      width: 86px;
+      height: 86px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 60%, #0ea5e9 100%);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      box-shadow:
+        0 20px 44px rgba(37, 99, 235, 0.3),
+        0 4px 14px rgba(79, 70, 229, 0.22),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      animation: levitate 3.6s ease-in-out infinite;
+    }
+
+    .logo-float svg {
+      width: 44px;
+      height: 44px;
+    }
+
+    .logo-shadow {
+      width: 52px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.26) 0%, transparent 72%);
+      filter: blur(3px);
+      animation: shadowBreathe 3.6s ease-in-out infinite;
+    }
+
+    /* Floating Satellite Micro-Badges */
+    .satellite {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    .satellite svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .sat-left {
+      top: 18px;
+      left: -26px;
+      color: var(--blue);
+      animation: levitateSatA 4.2s ease-in-out infinite;
+    }
+
+    .sat-right {
+      top: 34px;
+      right: -30px;
+      color: var(--emerald);
+      animation: levitateSatB 4.6s ease-in-out infinite;
+    }
+
+    .sat-bottom {
+      bottom: 8px;
+      right: -12px;
+      color: var(--indigo);
+      animation: levitateSatA 3.9s ease-in-out 0.6s infinite;
+    }
+
+    /* Typography */
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--blue);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(37, 99, 235, 0.16);
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+      animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+      animation: dotPulse 1.6s ease-in-out infinite;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.8vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      background: linear-gradient(125deg, #0f172a 15%, #2563eb 55%, #4f46e5 95%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: fadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+    }
+
+    .tagline {
+      font-size: 1.02rem;
+      color: var(--text-secondary);
+      max-width: 420px;
+      line-height: 1.55;
+      animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+    }
+
+    /* Smooth Floating Progress Card */
+    .loader-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow:
+        0 14px 36px rgba(15, 23, 42, 0.06),
+        inset 0 0 0 1px rgba(226, 232, 240, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      animation: fadeUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+    }
+
+    .loader-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .loader-label {
+      color: var(--text-secondary);
+    }
+
+    .loader-pct {
+      color: var(--blue);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #2563eb, #4f46e5);
+      transition: width 0.08s linear;
+    }
+
+    /* CTA Link */
+    .enter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      text-decoration: none;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.26);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      animation: fadeUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
+    }
+
+    .enter-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(37, 99, 235, 0.34);
+    }
+
+    .enter-btn .arrow {
+      transition: transform 0.2s ease;
+    }
+
+    .enter-btn:hover .arrow {
+      transform: translateX(3px);
+    }
+
+    /* Smooth Exit Transition into Bright Login */
+    .stage.exit {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.98);
+      transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes stageEnter {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes levitate {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-11px); }
+    }
+
+    @keyframes shadowBreathe {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(0.76); opacity: 0.45; }
+    }
+
+    @keyframes levitateSatA {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes levitateSatB {
+      0%, 100% { transform: translateY(-4px); }
+      50% { transform: translateY(5px); }
+    }
+
+    @keyframes rotateSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes rotateReverse {
+      to { transform: rotate(-360deg); }
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.85); opacity: 0.6; }
+    }
+
+    @keyframes driftOne {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(65px, 45px) scale(1.08); }
+    }
+
+    @keyframes driftTwo {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-55px, -40px) scale(1.1); }
+    }
+
+    @keyframes driftThree {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-35px, 45px) scale(0.94); }
+    }
+
+    @media (max-width: 520px) {
+      .sat-left { left: -10px; }
+      .sat-right { right: -10px; }
+      .sat-bottom { right: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .blob,
+      .halo-ring,
+      .halo-ring-inner,
+      .logo-float,
+      .logo-shadow,
+      .satellite,
+      .pulse-dot,
+      .stage,
+      .pill-badge,
+      h1,
+      .tagline,
+      .loader-card,
+      .enter-btn {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <canvas id="antigravity-canvas" aria-hidden="true"></canvas>
+
+  <main class="stage" id="stage">
+    <div class="emblem-zone" aria-hidden="true">
+      <div class="halo-ring"></div>
+      <div class="halo-ring-inner"></div>
+
+      <div class="satellite sat-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        <span>OAuth Read-Only</span>
+      </div>
+
+      <div class="satellite sat-right">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>Zero Content Saved</span>
+      </div>
+
+      <div class="satellite sat-bottom">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+        <span>Score 0–100</span>
+      </div>
+
+      <div class="logo-stack">
+        <div class="logo-float">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M8.5 11.5a3.5 3.5 0 0 1 7 0" />
+            <path d="M10.2 14.5a2 2 0 0 1 3.6 0" />
+            <circle cx="12" cy="11.5" r="1" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="logo-shadow"></div>
+      </div>
+    </div>
+
+    <div class="pill-badge">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      Privacy &amp; Digital Footprint Analyzer
+    </div>
+
+    <h1>Digital Footprint Scanner</h1>
+
+    <p class="tagline">
+      Finding online accounts from Gmail verification emails and checking your privacy risk in seconds.
+    </p>
+
+    <div class="loader-card" aria-live="polite">
+      <div class="loader-meta">
+        <span class="loader-label" id="loader-label">Preparing secure sign-in...</span>
+        <span class="loader-pct" id="loader-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <a href="login.html" class="enter-btn" id="enter-btn">
+      <span>Continue to Login</span>
+      <span class="arrow" aria-hidden="true">&rarr;</span>
+    </a>
+  </main>
+
+  <script>
+    (() => {
+      // Bright Antigravity floating particles that gently rise & react to mouse cursor
+      const canvas = document.getElementById("antigravity-canvas");
+      const ctx = canvas.getContext("2d");
+      let width = 0;
+      let height = 0;
+      const mouse = { x: -9999, y: -9999 };
+      const particles = [];
+      const PARTICLE_COUNT = 38;
+      const palette = [
+        "rgba(37, 99, 235, 0.28)",
+        "rgba(79, 70, 229, 0.24)",
+        "rgba(14, 165, 233, 0.3)",
+        "rgba(16, 185, 129, 0.24)"
+      ];
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function createParticle(randomY = true) {
+        return {
+          x: Math.random() * width,
+          y: randomY ? Math.random() * height : height + 12,
+          r: Math.random() * 3.2 + 1.8,
+          vy: -(Math.random() * 0.45 + 0.2),
+          vx: (Math.random() - 0.5) * 0.25,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        };
+      }
+
+      function initParticles() {
+        particles.length = 0;
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          particles.push(createParticle(true));
+        }
+      }
+
+      function animateParticles() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+
+          // Gentle antigravity cursor repulsion
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 110 && dist > 0) {
+            const force = (110 - dist) / 110;
+            p.x += (dx / dist) * force * 1.8;
+            p.y += (dy / dist) * force * 1.8;
+          }
+
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.y < -16) {
+            particles[i] = createParticle(false);
+            continue;
+          }
+          if (p.x < -16) p.x = width + 16;
+          if (p.x > width + 16) p.x = -16;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        }
+
+        requestAnimationFrame(animateParticles);
+      }
+
+      resize();
+      initParticles();
+
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        animateParticles();
+        window.addEventListener("mousemove", (e) => {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+        });
+      }
+
+      window.addEventListener("resize", () => {
+        resize();
+        initParticles();
+      });
+
+      // Smooth progress & automatic transition to login.html
+      const stage = document.getElementById("stage");
+      const labelEl = document.getElementById("loader-label");
+      const pctEl = document.getElementById("loader-pct");
+      const fillEl = document.getElementById("progress-fill");
+
+      const steps = [
+        { at: 0, text: "Preparing secure sign-in..." },
+        { at: 35, text: "Loading OAuth 2.0 privacy guard..." },
+        { at: 70, text: "Initializing footprint scanner..." },
+        { at: 95, text: "Opening login..." }
+      ];
+
+      const durationMs = 2900;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const pct = Math.min(100, Math.round(((now - startTime) / durationMs) * 100));
+        fillEl.style.width = `${pct}%`;
+        pctEl.textContent = `${pct}%`;
+
+        for (let i = steps.length - 1; i >= 0; i--) {
+          if (pct >= steps[i].at) {
+            labelEl.textContent = steps[i].text;
+            break;
+          }
+        }
+
+        if (pct < 100) {
+          requestAnimationFrame(tick);
+        } else {
+          stage.classList.add("exit");
+          setTimeout(() => {
+            window.location.replace("login.html");
+          }, 360);
+        }
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
