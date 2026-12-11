@@ -1,4 +1,4 @@
-(() => {
+ (() => {
   // Interactive bright Antigravity floating particles
   const canvas = document.getElementById("antigravity-canvas");
   if (canvas) {
@@ -292,12 +292,71 @@
     }
   });
 
-  // Handle Google OAuth 2.0 Sign-In
+  // Handle Google OAuth 2.0 Sign-In Modal
+  const googleModal = document.getElementById("google-modal");
+  const googleModalClose = document.getElementById("google-modal-close");
+  const googleCancelBtn = document.getElementById("google-cancel-btn");
+  const googleAllowBtn = document.getElementById("google-allow-btn");
+  const googleCustomEmail = document.getElementById("google-custom-email");
+  const googleEmailError = document.getElementById("google-email-error");
+  const accountOptions = document.querySelectorAll(".account-option");
+  let selectedGoogleEmail = "";
+
+  function openGoogleModal() {
+    selectedGoogleEmail = "";
+    accountOptions.forEach((opt) => opt.classList.remove("selected"));
+    googleCustomEmail.value = "";
+    googleEmailError.textContent = "";
+    googleModal.classList.remove("hidden");
+  }
+
+  function closeGoogleModal() {
+    googleModal.classList.add("hidden");
+  }
+
   googleOAuthBtn.addEventListener("click", () => {
     clearStatus();
-    // For Spring Security OAuth2 Client, redirect to:
+    // For Spring Security OAuth2 Client, redirect instead:
     // window.location.href = "/oauth2/authorization/google";
-    sessionStorage.setItem("dfs_user_email", "google-oauth-user@gmail.com");
+    openGoogleModal();
+  });
+
+  accountOptions.forEach((opt) => {
+    opt.addEventListener("click", () => {
+      accountOptions.forEach((o) => o.classList.remove("selected"));
+      opt.classList.add("selected");
+      selectedGoogleEmail = opt.dataset.email;
+      googleCustomEmail.value = "";
+      googleEmailError.textContent = "";
+    });
+  });
+
+  googleCustomEmail.addEventListener("input", () => {
+    if (googleCustomEmail.value.trim()) {
+      accountOptions.forEach((o) => o.classList.remove("selected"));
+      selectedGoogleEmail = "";
+    }
+    googleEmailError.textContent = "";
+  });
+
+  googleModalClose.addEventListener("click", closeGoogleModal);
+
+  googleCancelBtn.addEventListener("click", () => {
+    closeGoogleModal();
+    showStatus("Google sign-in was cancelled. No account access was granted.", "info");
+  });
+
+  googleAllowBtn.addEventListener("click", () => {
+    const custom = googleCustomEmail.value.trim();
+    const chosenEmail = custom || selectedGoogleEmail;
+
+    if (!EMAIL_REGEX.test(chosenEmail)) {
+      googleEmailError.textContent = "Select a Google account above or enter a valid Gmail address.";
+      return;
+    }
+
+    sessionStorage.setItem("dfs_user_email", chosenEmail);
+    closeGoogleModal();
     window.location.href = "dashboard.html";
   });
 
